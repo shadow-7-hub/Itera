@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITERA - Iterative Linear System Solver</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- KaTeX for rendering mathematical formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header & Navigation -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="integra-logo-svg">
+                        <rect width="36" height="36" rx="10" fill="currentColor" class="logo-rect-bg"/>
+                        <!-- Convergence mark: four corner brackets homing in on a center point,
+                             representing successive iterates converging on the solution. -->
+                        <g class="logo-mark" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 15 V9 H15"/>
+                            <path d="M21 9 H27 V15"/>
+                            <path d="M27 21 V27 H21"/>
+                            <path d="M15 27 H9 V21"/>
+                        </g>
+                        <circle cx="18" cy="18" r="2.4" class="logo-dot"/>
+                    </svg>
+                </div>
+                <div class="brand-title">
+                    <h1>ITERA</h1>
+                    <p class="subtitle">Iterative Linear System Solver</p>
+                </div>
+            </div>
+
+            <!-- Tabs, Theme Toggle & Info Button -->
+            <div class="header-right">
+                <nav class="nav-tabs" id="main-tabs" role="tablist">
+                    <button class="tab-btn active" data-tab="jacobi" id="tab-jacobi" role="tab" aria-selected="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+                        </svg>
+                        <span>Gauss-Jacobi</span>
+                    </button>
+                    <button class="tab-btn" data-tab="gauss_seidel" id="tab-gauss_seidel" role="tab" aria-selected="false">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 12a8 8 0 1 0 8-8" /><path d="M4 4v4h4"/>
+                        </svg>
+                        <span>Gauss-Seidel</span>
+                    </button>
+                </nav>
+
+                <div class="nav-actions">
+                    <button type="button" id="theme-toggle-btn" class="action-btn" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+                        <svg id="theme-icon-sun" class="theme-icon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                        </svg>
+                        <svg id="theme-icon-moon" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                        <span id="theme-toggle-text">Dark</span>
+                    </button>
+
+                    <button type="button" id="info-toggle-btn" class="action-btn" title="About ITERA & Developer Info" aria-label="About">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                        <span>Info</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Form Card -->
+            <section class="card form-card">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <h2 id="method-title">Gauss-Jacobi Setup</h2>
+                        <p id="method-desc" class="card-desc">Solve AX = b by iterating each equation using only the previous iterate's values.</p>
+                    </div>
+                </div>
+
+                <form id="solver-form" novalidate>
+                    <input type="hidden" id="method-input" value="jacobi">
+
+                    <!-- Size + Presets -->
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="n-select" class="form-label">Number of Variables (n)</label>
+                            <select id="n-select" class="form-control">
+                                <option value="2">2</option>
+                                <option value="3" selected>3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tol-input" class="form-label">Tolerance (&epsilon;)</label>
+                            <input type="text" id="tol-input" class="form-control code-font" value="0.0001">
+                        </div>
+                        <div class="form-group">
+                            <label for="maxiter-input" class="form-label">Max Iterations</label>
+                            <input type="number" step="1" min="1" id="maxiter-input" class="form-control" value="50">
+                        </div>
+                    </div>
+
+                    <!-- Presets -->
+                    <div class="presets-wrapper">
+                        <span class="presets-label">Quick Examples (from coursework):</span>
+                        <div class="preset-chips">
+                            <button type="button" class="chip-btn" data-preset="p1">20x+2y+6z=28, x+20y+9z=-23, 2x-7y-20z=-57</button>
+                            <button type="button" class="chip-btn" data-preset="p2">28x+4y-z=32, x+3y+10z=24, 2x+17y+4z=35</button>
+                            <button type="button" class="chip-btn" data-preset="p3">10x+y+z=12, 2x+10y+z=13, 2x+2y+10z=14</button>
+                        </div>
+                    </div>
+
+                    <!-- Free-form Equation Input -->
+                    <div class="form-group equation-input-group">
+                        <label for="equations-textarea" class="form-label">
+                            <span>Type Your Own Equations</span>
+                            <span class="label-hint">one equation per line &mdash; any variable names</span>
+                        </label>
+                        <textarea id="equations-textarea" class="form-control code-font equations-textarea" rows="4"
+                            placeholder="20x + 2y + 6z = 28&#10;x + 20y + 9z = -23&#10;2x - 7y - 20z = -57"></textarea>
+                        <div class="equation-input-actions">
+                            <button type="button" id="parse-eq-btn" class="btn btn-secondary btn-sm">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                <span>Parse &amp; Fill Grid Below</span>
+                            </button>
+                            <span id="parse-eq-status" class="parse-eq-status"></span>
+                        </div>
+                        <p class="field-note">Write it however feels natural &mdash; <code class="code-font">20x1+2x2+6x3=28</code>, <code class="code-font">a - 3b = 12</code>, decimals, and negative coefficients all work. Parsing fills in the grid below, which you can still fine-tune by hand.</p>
+                    </div>
+
+                    <!-- Matrix Input -->
+                    <div class="form-group">
+                        <label class="form-label"><span>System of Equations (AX = b)</span></label>
+                        <div id="matrix-grid" class="matrix-grid"></div>
+                    </div>
+
+                    <!-- Initial guess -->
+                    <div class="form-group">
+                        <label class="form-label"><span>Initial Guess X&#8317;&#8304;&#8318;</span></label>
+                        <div id="x0-grid" class="x0-grid"></div>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="auto-rearrange-input" checked>
+                            <span>Auto re-arrange rows to enforce strict diagonal dominance</span>
+                        </label>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="form-actions">
+                        <button type="submit" id="solve-btn" class="btn btn-primary">
+                            <span class="btn-text">Solve System</span>
+                            <span class="btn-spinner hidden" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Error Banner -->
+            <div id="error-banner" class="alert-card hidden" role="alert">
+                <div class="alert-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+                <div class="alert-content">
+                    <h3 class="alert-title">Calculation Error</h3>
+                    <p id="error-message" class="alert-text"></p>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-container" class="results-wrapper hidden">
+                <!-- Primary Answer Card -->
+                <section class="card result-primary-card">
+                    <div class="result-hero">
+                        <div class="hero-header">
+                            <span id="res-method-tag" class="badge">Gauss-Jacobi Method</span>
+                            <span id="res-exec-time" class="exec-time">0.42 ms</span>
+                        </div>
+                        <div class="hero-body">
+                            <span class="hero-label">Solution Vector X</span>
+                            <div class="hero-value-group">
+                                <span id="res-value" class="hero-value">x = 0.0000</span>
+                            </div>
+                        </div>
+                        <div class="hero-meta-grid">
+                            <div class="meta-item">
+                                <span class="meta-label">Converged</span>
+                                <span id="res-converged" class="meta-val">Yes</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Iterations Run</span>
+                                <span id="res-iterations" class="meta-val">9</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Tolerance</span>
+                                <span id="res-tolerance" class="meta-val code-font">0.0001</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Rows Re-arranged</span>
+                                <span id="res-rearranged" class="meta-val">No</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Dominance Check Card -->
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Step 1 &mdash; Strict Diagonal Dominance Check</h3>
+                        <p class="card-desc">A row i is dominant if &sum;<sub>j&ne;i</sub> |a<sub>ij</sub>| &lt; |a<sub>ii</sub>|.</p>
+                    </div>
+                    <div class="card-body">
+                        <div id="dominance-note" class="alert-card alert-info"></div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="dominance-table">
+                                <thead>
+                                    <tr><th>Row</th><th>|a<sub>ii</sub>|</th><th>&sum;|a<sub>ij</sub>|, j&ne;i</th><th class="col-center">Dominant?</th></tr>
+                                </thead>
+                                <tbody id="dominance-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rewritten Equations Card -->
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Step 2 &amp; 3 &mdash; Rewritten Iteration Formulas</h3>
+                        <p class="card-desc">Each equation solved for its own variable, evaluated at the k-th iteration.</p>
+                    </div>
+                    <div class="card-body">
+                        <ol id="res-rewrite-list" class="ordered-steps code-font"></ol>
+                    </div>
+                </section>
+
+                <!-- Full Iteration Work Card (every iteration, in full, like the PDF) -->
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Step 4 &mdash; Full Iteration Work</h3>
+                        <p class="card-desc">Every iteration's substitution shown in full &mdash; none skipped, none summarized, exactly as worked by hand.</p>
+                    </div>
+                    <div class="card-body">
+                        <div id="iteration-detail-list" class="iteration-detail-list"></div>
+                    </div>
+                </section>
+
+                <!-- Iteration Table Card -->
+                <section class="card">
+                    <div class="card-header table-header-flex">
+                        <div>
+                            <h3>Step 5-6 &mdash; Iteration Summary Table</h3>
+                            <p class="card-desc">Iterating until successive approximations are (nearly) equal, i.e. error &lt; tolerance. Every iteration is listed &mdash; the table is never truncated.</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="iteration-table">
+                            <thead id="iteration-table-head"></thead>
+                            <tbody id="iteration-table-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Convergence Plot Card -->
+                <section id="graph-card" class="card">
+                    <div class="card-header">
+                        <h3>Convergence Visualization</h3>
+                        <p class="card-desc">Maximum change between successive iterations, |&Delta;x|, on a log scale.</p>
+                    </div>
+                    <div class="card-body graph-container">
+                        <img id="res-plot-img" src="" alt="Convergence Plot" class="plot-img">
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>ITERA &bull; Academic Iterative Linear Solver Suite</p>
+        </footer>
+    </div>
+
+    <!-- About / Info Modal -->
+    <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-brand">
+                    <div class="modal-brand-logo">
+                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="integra-logo-svg">
+                            <rect width="36" height="36" rx="10" fill="currentColor" class="logo-rect-bg"/>
+                            <g class="logo-mark" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 15 V9 H15"/>
+                                <path d="M21 9 H27 V15"/>
+                                <path d="M27 21 V27 H21"/>
+                                <path d="M15 27 H9 V21"/>
+                            </g>
+                            <circle cx="18" cy="18" r="2.4" class="logo-dot"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="about-modal-title">About ITERA</h3>
+                        <p class="modal-subtitle">Numerical Methods Academic Laboratory</p>
+                    </div>
+                </div>
+                <button type="button" id="about-modal-close" class="modal-close-btn" aria-label="Close Modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <p class="about-description">
+                    <strong>ITERA</strong> is an academic tool for solving systems of linear equations
+                    using the <strong>Gauss-Jacobi</strong> and <strong>Gauss-Seidel</strong> iterative methods.
+                    It checks strict diagonal dominance, re-arranges rows automatically when needed, and shows
+                    every iteration step-by-step alongside a convergence plot.
+                </p>
+
+                <!-- ============================================================
+                     EDIT-ME: Replace the placeholder details below with your own
+                     information (name, student ID, batch, department, university,
+                     photo, and links). This is the only section you need to touch.
+                     ============================================================ -->
+                <div class="developer-profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar">
+                            <img src="/static/profile.jpg" onerror="this.style.display='none'" alt="Developer Photo" class="profile-img" referrerPolicy="no-referrer" />
+                        </div>
+                        <div class="profile-title-group">
+                            <h4>Md Radoan Hossain</h4>
+                            <span class="role-badge">Project Creator &amp; Developer</span>
+                            <p class="univ-dept">Department of Computer Science &amp; Engineering</p>
+                            <p class="univ-name">Daffodil International University</p>
+                        </div>
+                    </div>
+
+                    <div class="profile-grid">
+                        <div class="profile-item">
+                            <span class="item-label">Student ID</span>
+                            <span class="item-value code-font">242-15-614</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="item-label">Batch</span>
+                            <span class="item-value code-font">67</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="item-label">Level</span>
+                            <span class="item-value">Undergraduate Student</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="item-label">Department</span>
+                            <span class="item-value">Computer Science &amp; Engineering</span>
+                        </div>
+                    </div>
+
+                    <div class="profile-links">
+                        <a href="https://github.com/shadow-7-hub" target="_blank" rel="noopener noreferrer" class="social-link-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                            <span>GitHub</span>
+                        </a>
+                        <a href="https://www.facebook.com/rrdoan.hossain.543" target="_blank" rel="noopener noreferrer" class="social-link-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                            <span>Facebook</span>
+                        </a>
+                        <a href="redoannd7918@gmail.com" class="social-link-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>Email</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
