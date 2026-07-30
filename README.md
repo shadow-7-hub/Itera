@@ -23,11 +23,3 @@ python3 app.py
 ```
 Then open http://localhost:3000
 
-## Deploy
-Configured for Vercel (`vercel.json`) using `@vercel/python`.
-
-## Editing your info
-Open `templates/index.html` and find the `EDIT-ME` comment block near the
-bottom (inside the "About" modal) — replace the placeholder name, ID,
-batch, department, and links with your own. Optionally drop a photo at
-`static/profile.jpg`.
